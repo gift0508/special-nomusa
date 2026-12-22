@@ -18,7 +18,7 @@ window.ccIga=function(w){ w=String(w||""); const ch=w.slice(-1), c=w.charCodeAt(
 @media(min-width:1300px) and (max-width:1599.98px){:root{zoom:1.12;--z:1.12}}
 html body #toast.toast{z-index:100000!important}</style>
 <meta charset="UTF-8">
-<meta name="cc-build" content="2026-12-17 19:20 나의노트 사진 기능 삭제">
+<meta name="cc-build" content="2026-12-22 바로 가입">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -1593,11 +1593,13 @@ function openUpgrade(feat){
   const fmsg=feat?('🔒 <b class="upfeat">'+feat+'</b>은(는) 바로합격반 전용 기능입니다.<br>'):'';
   document.getElementById("upBody").innerHTML=`
     <h3>바로합격반 회원가입</h3>
-    <div style="margin:4px 0 14px;padding:12px 14px;border:1px solid var(--gold);border-radius:10px;background:rgba(232,185,60,.10);line-height:1.7;font-size:.92rem">${fmsg}<div>📌 <b>시대에듀 공인노무사 수강자</b>만 이용가능</div><div>· 시대에듀 수강신청 → 바로합격 회원가입</div><div>· <b>성명</b>과 <b>연락처</b>로 수강여부 확인</div><div>· 임시비번 <b>연락처</b>로 전송</div><div>· 로그인 시 아이디는 <b>연락처 번호</b></div></div>
+    <div style="margin:4px 0 14px;padding:12px 14px;border:1px solid var(--gold);border-radius:10px;background:rgba(232,185,60,.10);line-height:1.7;font-size:.92rem">${fmsg}<div>📌 <b>시대에듀 공인노무사 수강자</b>만 이용가능</div><div>· 시대에듀 수강신청 → 바로합격 회원가입</div><div>· 가입하면 <b>바로</b> 이용할 수 있습니다</div><div>· 로그인 시 아이디는 <b>연락처 번호</b></div></div>
     <label>성명</label><input id="upName" type="text" maxlength="20" autocomplete="name" placeholder="시대에듀 가입 시 이름과 같은 이름">
     <label>회원가입시 연락처</label><input id="upPhone" type="tel" placeholder="010-0000-0000" maxlength="13" autocomplete="tel">
     <label>연락처 확인</label><input id="upPhone2" type="tel" placeholder="연락처를 한 번 더 적어 주세요" maxlength="13" autocomplete="off">
     <label>사용할 닉네임 <small style="font-weight:500;color:var(--mute)">(한글 · 영문 모두 사용 가능)</small></label><input id="upNick" type="text" placeholder="예: 합격가자, Passer" maxlength="10" spellcheck="false">
+    <label>비밀번호 <small style="font-weight:500;color:var(--mute)">(8자 이상)</small></label><input id="upPw" type="password" maxlength="64" autocomplete="new-password" placeholder="앞으로 쓸 비밀번호">
+    <label>비밀번호 확인</label><input id="upPw2" type="password" maxlength="64" autocomplete="new-password" placeholder="비밀번호를 한 번 더 적어 주세요">
     <div class="uperr" id="uperr"></div>
     <button class="btn gbtn" id="upSend" onclick="submitUpgrade()">바로합격반 신청하기 →</button>`;
   document.getElementById("upmodal").classList.add("open");
@@ -1626,6 +1628,9 @@ async function submitUpgrade0(){
   if(!/^01\d{8,9}$/.test(digits)){ err.textContent="휴대전화 번호를 확인해 주세요 (예: 010-1234-5678)"; return; }
   if(ph2!==digits){ err.textContent="연락처와 연락처 확인이 다릅니다 — 다시 확인해 주세요"; return; }
   if(!/^[가-힣a-zA-Z0-9]{2,10}$/.test(nick)){ err.textContent="닉네임은 한글·영문·숫자 2~10자로 정해 주세요 (띄어쓰기·기호 없이)."; return; }
+  const upw=(document.getElementById("upPw")||{value:""}).value||"", upw2=(document.getElementById("upPw2")||{value:""}).value||"";
+  if(upw.length<8){ err.textContent="비밀번호는 8자 이상으로 정해 주세요."; return; }
+  if(upw!==upw2){ err.textContent="비밀번호와 비밀번호 확인이 다릅니다 — 다시 확인해 주세요"; return; }
   if(!sb){ err.textContent="서버 연결 모듈을 불러오지 못했습니다 — 새로고침해 주세요"; return; }
   const phone=digits.length===11?digits.replace(/(\d{3})(\d{4})(\d{4})/,"$1-$2-$3"):digits.replace(/(\d{3})(\d{3})(\d{4})/,"$1-$2-$3");
   const btn=document.getElementById("upSend"); if(btn) btn.disabled=true;
@@ -1633,9 +1638,19 @@ async function submitUpgrade0(){
   try{
     /* (2026-11-20) 신청서는 성명 · 시대에듀 가입 아이디 · 연락처 · 사용할 아이디만 — 수험 종류·형태·응시 경험은 첫 화면에서 수강생이 고름
        과정(1차·2차·동차)은 관리자가 시대에듀 결제 내역을 확인해 계정 발급 때 정함 */
-    const r=await sb.from("cc_applications").insert({name:nm,phone:phone,login_id:id,nickname:nick});
+    /* (2026-12-22) 가입 즉시 계정 생성 → 바로 로그인 (퇴원생 연락처는 예전처럼 재신청 접수) */
+    const r=await sb.rpc("cc_self_signup",{p_name:nm,p_phone:phone,p_nick:nick,p_pw:upw});
     if(r.error) throw r.error;
     upgApplied=true;
+    if(r.data==="ok"){
+      err.textContent="가입되었습니다 — 들어가는 중…";
+      try{ await sb.auth.signOut({scope:"local"}); }catch(e){}
+      const L=await sb.auth.signInWithPassword({email:ccEmail(id),password:upw});
+      if(L.error) throw L.error;
+      closeUpgrade(); toast("바로합격반에 가입되었습니다");
+      await ccAfterAuth(L.data.user);
+      return;
+    }
     document.getElementById("upBody").innerHTML=upgDoneView();
     toast("신청이 접수되었습니다 — 시대에듀에서 결제해 주세요");
   }catch(e){ err.textContent="접수하지 못했습니다 — "+ccErr(e); if(btn) btn.disabled=false; }
@@ -12162,7 +12177,7 @@ html body .pchg.pchg.pchg .pcfmrow{margin-top:10px}
 html[data-theme="dark"] .wrap > .topbar{background:#0d1f3c}
 .engview{top:var(--cctbh,0px)!important}
 html:has(#engview.open){overflow:hidden!important}   /* (2026-12-15) 학습화면이 열려 있는 동안 뒤 화면은 움직이지 않게 */
-#gate{z-index:100!important}.smodal{z-index:90!important}.upmodal{z-index:91!important}   /* (2026-12-11) 로그인 화면 · 작은 창은 상단 메뉴(75)보다 위 */
+#gate{z-index:100!important}.smodal{z-index:90!important}.upmodal{z-index:101!important}   /* (2026-12-22) 가입 창이 로그인 화면(100) 뒤에 가려지던 문제 · (2026-12-11) 로그인 화면 · 작은 창은 상단 메뉴(75)보다 위 */
 </style>
 <script>
 (function(){ const set=function(){ const t=document.querySelector(".wrap > .topbar"); const z=(window.ccZ&&ccZ())||1, h=(t&&t.offsetParent!==null)?Math.floor(t.getBoundingClientRect().height/z):0; document.documentElement.style.setProperty("--cctbh",h+"px");   /* (2026-12-15) 화면 확대(zoom) 비율로 나눠 학습화면이 메뉴 바로 밑에 붙게 — 틈으로 뒤 화면이 보이던 문제 */ document.documentElement.style.setProperty("--ccvw",(document.documentElement.clientWidth/((window.ccZ&&ccZ())||1))+"px");
