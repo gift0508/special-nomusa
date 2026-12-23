@@ -18,7 +18,7 @@ window.ccIga=function(w){ w=String(w||""); const ch=w.slice(-1), c=w.charCodeAt(
 @media(min-width:1300px) and (max-width:1599.98px){:root{zoom:1.12;--z:1.12}}
 html body #toast.toast{z-index:100000!important}</style>
 <meta charset="UTF-8">
-<meta name="cc-build" content="2026-12-23 가입승인 보류 — 승인 대기 신청자 로그인 시 사유 안내">
+<meta name="cc-build" content="2026-12-23 1차 기본이론 — 필수암기문장 → OX풀이 순서">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -9255,7 +9255,7 @@ html #nxWiz .gorow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin
     /* 🧩 필수암기문장 암기 (2026-11-26): 1차 기본이론 = 완벽정리 암기 → OX → 필수암기문장 암기 → 5지택일 · 2차 핵심이론 = 완벽정리 암기 → OX → 필수암기문장 암기 (주관식 사례형풀이 칸 삭제) · 복습 날에는 빠짐 */
     if(two&&st==="핵심이론"&&window.nmSumOnly&&nmSumOnly(o)) return [["①","완벽정리","sum"]];   /* 답안작성에 필요한 필수암기문장이 없는 강의 = 강의요약만 */
     if(two&&st==="핵심이론") return day>0?(function(){ /* (2026-12-14) 2차 핵심이론 복습: +2 = 필수암기문장 → 필수암기카드 → 틀린 OX만 → 필수암기문장 암기 → 주관식 사례형풀이 · +6 · +14 = 필수암기카드 빠짐 (필수정리노트 · 필수개념지도 생략) */ const A=[["📝","필수암기문장","sumf"]]; if(day===2) A.push(["🃏","필수암기카드","sumc"]); A.push(["🔘","틀린 OX만","oxw"]); if(nxHasMemo(o)) A.push(["🧩","필수암기문장","memo"]); A.push(["📚","주관식 사례형풀이","case"]); return A; })():[["①","완벽정리","sum"],["②","OX풀이","ox"],["🧩","필수암기문장","memo"],["📖","사례형 답안 미리보기","casev"]];
-    if(!two&&st==="기본이론"&&day===0) return [["①","완벽정리","sum"],["②","OX풀이","ox"],["🧩","필수암기문장","memo"],["📚",MCL(),"lec"]];
+    if(!two&&st==="기본이론"&&day===0) return [["①","완벽정리","sum"],["🧩","필수암기문장","memo"],["②","OX풀이","ox"],["📚",MCL(),"lec"]];   /* (2026-12-23) 1차 기본이론: 필수암기문장 → OX풀이 순서로 */
     if(!two&&st==="기출특강"&&day===0) return [["📚","기출문제풀이","lec"]];   /* (2026-12-14) 기출특강 수강 날: 강의 + 기출문제풀이 → 복습여부 선택 (완벽정리 자료 없음) */
     /* (2026-12-14) 2차 문제풀이 — 강의에서 다룬 대표 문제 하나로: 해설답안 필독 → 완벽정리 암기 → 목차 암기 → 필수암기문장 암기 → 목차와 목차 내 필수키워드 캐치 → 답안작성하러가기
        복습 날 = 목차 암기(보지 않고 바로 떠올리기) → 해설답안 필독 → 필수암기문장 → 필수암기카드 → 필수암기문장 암기 → 목차와 목차 내 필수키워드 캐치 → 답안작성하러가기
@@ -9361,7 +9361,9 @@ html #nxWiz .gorow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin
         if(r&&w&&typeof w.markRead==="function"){ const S=steps(r.o,r.day), cur=S[L.idx];
           if(cur&&cur[2]==="sum"){
             const mr=w.markRead; w.markRead=function(){ const out=mr.apply(this,arguments); try{ if(window.__nxLast&&window.__nxLast.k===L.k&&window.__nxLast.idx===L.idx){ nxStepDone(L.k,L.idx,true); window.__nxPending=false; nxRender(); } }catch(e){} return out; };
-            const oi=S.findIndex(function(x,i){ return i>L.idx&&(x[2]==="ox"||x[2]==="oxw"); });
+            let oi=S.findIndex(function(x,i){ return i>L.idx&&(x[2]==="ox"||x[2]==="oxw"); });
+            /* (2026-12-23) 1차 기본이론: 완벽정리 다음이 🧩 필수암기문장이면 [② OX풀이로 →] 대신 그 칸으로 */
+            if(r.day===0&&S[L.idx+1]&&S[L.idx+1][2]==="memo"){ oi=L.idx+1; try{ const d5=f.contentDocument, rn=function(){ d5.querySelectorAll('button.ox[onclick="goOX()"]').forEach(function(b){ if(b.textContent.indexOf("필수암기문장")<0) b.textContent="🧩 필수암기문장 암기시작 →"; }); }; new MutationObserver(rn).observe(d5.body,{childList:true,subtree:true}); rn(); }catch(e){} }
             if(oi>=0&&typeof w.goOX==="function"){ const go=w.goOX; w.goOX=function(){ try{ if(!nxSD(L.k,L.idx)){ nxStepDone(L.k,L.idx,true); } nxGo(L.k,oi); return; }catch(e){} return go.apply(this,arguments); }; }
             /* (2026-12-14) 복습 날 완벽정리 암기 끝: 틀린 OX · 틀린 5지택일이 있는지에 따라 다음 버튼 · 「✓ 완벽정리 암기 완료」를 먼저 눌러야 다음으로 */
             const xi=S.findIndex(function(x,i){ return i>L.idx&&x[2]==="oxw"; }), mi2=S.findIndex(function(x,i){ return i>L.idx&&x[2]==="mcw"; });
