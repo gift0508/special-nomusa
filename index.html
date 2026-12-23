@@ -18,7 +18,7 @@ window.ccIga=function(w){ w=String(w||""); const ch=w.slice(-1), c=w.charCodeAt(
 @media(min-width:1300px) and (max-width:1599.98px){:root{zoom:1.12;--z:1.12}}
 html body #toast.toast{z-index:100000!important}</style>
 <meta charset="UTF-8">
-<meta name="cc-build" content="2026-12-23 가입승인 보류 — 로그인 시 사유 안내">
+<meta name="cc-build" content="2026-12-23 가입승인 보류 — 승인 대기 신청자 로그인 시 사유 안내">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -1503,11 +1503,16 @@ async function ccLogin(){
   try{
     try{ await sb.auth.signOut({scope:"local"}); }catch(e){}
     const r=await sb.auth.signInWithPassword({email:ccEmail(id),password:pw});
-    if(r.error) throw r.error;
+    if(r.error){   /* (2026-12-23) 계정이 없고 가입신청이 승인 대기 중이면 보류 사유를 띄움 */
+      try{ const q=await sb.rpc("cc_login_pending",{p_login:ccEmail(id).split("@")[0]}); if(!q.error&&q.data===true){ const e4=new Error(CC_HOLD_MSG); e4.ccHtml=ccHoldBox(CC_HOLD_MSG); throw e4; } }catch(x){ if(x&&x.ccHtml) throw x; }
+      throw r.error;
+    }
     document.getElementById("fPw").value=""; err.textContent="";
     await ccAfterAuth(r.data.user);
   }catch(e){ if(e&&e.ccHtml) err.innerHTML=e.ccHtml; else err.textContent=ccErr(e); }
 }
+const CC_HOLD_MSG="지금은 기술적 문제를 바로잡기 위하여 가입승인이 보류되고 있습니다. 바로 잡는 즉시 가입절차를 완료하겠습니다.";
+function ccHoldBox(m){ return '<div style="text-align:left;margin-top:4px;padding:12px 14px;border:2px solid rgb(210,0,0);border-radius:10px;background:#fff5f5;color:rgb(210,0,0);font-weight:800;font-size:15px;line-height:1.7">'+String(m).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; })+'</div>'; }
 async function ccAfterAuth(au){
   const r=await sb.from("cc_profiles").select("*").eq("id",au.id).maybeSingle();
   if(r.error) throw r.error;
