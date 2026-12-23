@@ -18,7 +18,7 @@ window.ccIga=function(w){ w=String(w||""); const ch=w.slice(-1), c=w.charCodeAt(
 @media(min-width:1300px) and (max-width:1599.98px){:root{zoom:1.12;--z:1.12}}
 html body #toast.toast{z-index:100000!important}</style>
 <meta charset="UTF-8">
-<meta name="cc-build" content="2026-12-23 가입 신청 후 승인 — 승인 보류 안내">
+<meta name="cc-build" content="2026-12-23 가입승인 보류 — 로그인 시 사유 안내">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -1521,6 +1521,10 @@ async function ccAfterAuth(au){
   if(pf.withdrawn_at){
     try{ await sb.auth.signOut(); }catch(e){}
     const e2=new Error("바로합격반 수강이 종료된 계정입니다"); e2.ccHtml=ccWdNotice(pf); throw e2;
+  }
+  if(pf.hold_msg){   /* (2026-12-23) 가입승인 보류: 관리자가 정한 사유를 로그인 화면에 띄움 */
+    try{ await sb.auth.signOut(); }catch(e){}
+    const e3=new Error(String(pf.hold_msg)); e3.ccHtml='<div style="text-align:left;margin-top:4px;padding:12px 14px;border:2px solid rgb(210,0,0);border-radius:10px;background:#fff5f5;color:rgb(210,0,0);font-weight:800;font-size:15px;line-height:1.7">'+String(pf.hold_msg).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; })+'</div>'; throw e3;
   }
   if(!pf.active){ try{ await sb.auth.signOut(); }catch(e){} throw new Error("이용이 정지된 계정입니다 — 관리자에게 문의해 주세요"); }
   try{ ccAdmReset(); }catch(e){}   /* (2026-12-15) 관리자 화면이 남아 수강생 화면을 덮던 문제 */
